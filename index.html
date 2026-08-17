@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCENT // Precision Parkour</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="hud">
+  <div class="hud-panel" id="timer-panel">
+    <span class="hud-label">TIME</span>
+    <span id="timer">00:00.00</span>
+  </div>
+  <div class="hud-panel" id="crystal-panel">
+    <span class="hud-label">SHARDS</span>
+    <span id="crystal-counter">0 / 0</span>
+  </div>
+  <div class="hud-panel" id="speed-panel">
+    <span class="hud-label">VELOCITY</span>
+    <span id="speed-readout">0.0</span>
+  </div>
+</div>
+
+<div id="crosshair">
+  <div class="crosshair-line horizontal"></div>
+  <div class="crosshair-line vertical"></div>
+</div>
+
+<div id="respawn-flash"></div>
+
+<div id="blocker">
+  <div id="start-screen" class="overlay-card">
+    <div class="eyebrow">SIGNAL // 09-ALPHA</div>
+    <h1>ASCENT</h1>
+    <p class="subtitle">A precision climb through the drift-field</p>
+    <div class="divider"></div>
+    <div class="controls-grid">
+      <div class="control-row"><span class="key">W A S D</span><span>Move</span></div>
+      <div class="control-row"><span class="key">SPACE</span><span>Jump</span></div>
+      <div class="control-row"><span class="key">SHIFT</span><span>Sprint</span></div>
+      <div class="control-row"><span class="key">MOUSE</span><span>Look</span></div>
+      <div class="control-row"><span class="key">ESC</span><span>Pause</span></div>
+    </div>
+    <button id="start-button">ENTER THE FIELD</button>
+    <div class="hint">Falling triggers an instant re-anchor at the last platform</div>
+  </div>
+
+  <div id="pause-screen" class="overlay-card hidden">
+    <div class="eyebrow">PAUSED</div>
+    <h2>Signal Lost</h2>
+    <p class="subtitle">Click anywhere to re-anchor and resume</p>
+  </div>
+</div>
+
+<div id="victory-screen" class="overlay-card hidden">
+  <div class="eyebrow">SEQUENCE COMPLETE</div>
+  <h1>SUMMIT REACHED</h1>
+  <div class="divider"></div>
+  <div class="victory-stats">
+    <div class="stat-block">
+      <span class="hud-label">FINAL TIME</span>
+      <span id="victory-time">00:00.00</span>
+    </div>
+    <div class="stat-block">
+      <span class="hud-label">SHARDS RECOVERED</span>
+      <span id="victory-crystals">0 / 0</span>
+    </div>
+  </div>
+  <button id="restart-button">RUN AGAIN</button>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
