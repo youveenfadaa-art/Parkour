@@ -13,6 +13,8 @@ const PLAYER_HEIGHT = 1.7;
 const EYE_HEIGHT = 1.55;
 const VOID_Y = -18;
 const COLLISION_EPS = 0.05;
+const DASH_COOLDOWN = 1.5;
+const DASH_IMPULSE = 8.5;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x05070d);
@@ -59,21 +61,44 @@ const starMaterial = new THREE.PointsMaterial({ color: 0xaad4ff, size: 0.6, size
 const stars = new THREE.Points(starGeometry, starMaterial);
 scene.add(stars);
 
-const platformDefs = [
-  { pos: [0, 0, 0], size: [8, 1, 8], color: 0x3ddc97 },
-  { pos: [0, 0.4, -9], size: [3, 1, 3], color: 0x2ec4b6 },
-  { pos: [3.5, 1.0, -15], size: [2.6, 1, 2.6], color: 0x2ec4b6 },
-  { pos: [3.5, 1.6, -21], size: [2.6, 1, 2.6], color: 0x4fa8e0, moving: { axis: 'x', amplitude: 3, speed: 1.1 } },
-  { pos: [0, 2.2, -27], size: [2.3, 1, 2.3], color: 0x2ec4b6 },
-  { pos: [-4, 2.2, -33], size: [2.3, 1, 2.3], color: 0x4fa8e0, moving: { axis: 'z', amplitude: 2.4, speed: 0.9 } },
-  { pos: [-4, 2.8, -40], size: [2.6, 1, 2.6], color: 0x2ec4b6 },
-  { pos: [0, 3.4, -46], size: [2.1, 1, 2.1], color: 0x2ec4b6 },
-  { pos: [0, 4.0, -53], size: [2.1, 1, 2.1], color: 0xa78bfa, moving: { axis: 'y', amplitude: 1.4, speed: 1.2 } },
-  { pos: [4, 4.6, -59], size: [2.4, 1, 2.4], color: 0x2ec4b6 },
-  { pos: [4, 5.2, -66], size: [2.4, 1, 2.4], color: 0x2ec4b6 },
-  { pos: [0, 5.8, -72], size: [2.7, 1, 2.7], color: 0x2ec4b6 },
-  { pos: [0, 5.8, -80], size: [7, 1, 7], color: 0xffb454, finish: true }
-];
+const courseSeed = Math.floor(Math.random() * 9000) + 1000;
+const courseRandom = () => {
+  let value = courseSeed;
+  return () => {
+    value = (value * 16807) % 2147483647;
+    return (value - 1) / 2147483646;
+  };
+};
+const random = courseRandom();
+const platformDefs = [{ pos: [0, 0, 0], size: [8, 1, 8], color: 0x3ddc97 }];
+let courseX = 0;
+let courseY = 0;
+const courseLength = 18;
+
+for (let i = 1; i <= courseLength; i++) {
+  courseX = THREE.MathUtils.clamp(courseX + (Math.floor(random() * 5) - 2) * 1.15, -5, 5);
+  courseY = THREE.MathUtils.clamp(courseY + (random() * 1.2 - 0.35), 0, 5.5);
+  const isFinish = i === courseLength;
+  const isCheckpoint = !isFinish && i % 5 === 0;
+  const isMoving = !isFinish && !isCheckpoint && i % 4 === 0;
+  const size = isFinish ? 7 : isCheckpoint ? 3.8 : 2.8;
+  const definition = {
+    pos: [courseX, courseY, -i * 5],
+    size: [size, 1, size],
+    color: isFinish ? 0xffb454 : isCheckpoint ? 0xffd166 : isMoving ? 0x4fa8e0 : 0x2ec4b6,
+    finish: isFinish,
+    checkpoint: isCheckpoint
+  };
+
+  if (isMoving) {
+    definition.moving = {
+      axis: random() > 0.5 ? 'x' : 'z',
+      amplitude: 1.1,
+      speed: 0.8 + random() * 0.5
+    };
+  }
+  platformDefs.push(definition);
+}
 
 const platforms = [];
 
@@ -84,8 +109,8 @@ function buildPlatformMesh(def) {
     flatShading: true,
     roughness: 0.55,
     metalness: 0.15,
-    emissive: def.finish ? 0x553300 : 0x000000,
-    emissiveIntensity: def.finish ? 0.4 : 0
+    emissive: def.finish ? 0x553300 : def.checkpoint ? 0x665000 : 0x000000,
+    emissiveIntensity: def.finish || def.checkpoint ? 0.4 : 0
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(def.pos[0], def.pos[1], def.pos[2]);
@@ -94,7 +119,11 @@ function buildPlatformMesh(def) {
   scene.add(mesh);
 
   const edges = new THREE.EdgesGeometry(geometry);
-  const lineMaterial = new THREE.LineBasicMaterial({ color: def.finish ? 0xfff2cc : 0x0b3d36, transparent: true, opacity: 0.5 });
+  const lineMaterial = new THREE.LineBasicMaterial({
+    color: def.finish ? 0xfff2cc : def.checkpoint ? 0xffe6a3 : 0x0b3d36,
+    transparent: true,
+    opacity: 0.7
+  });
   const wireframe = new THREE.LineSegments(edges, lineMaterial);
   mesh.add(wireframe);
 
@@ -107,6 +136,7 @@ for (const def of platformDefs) {
     mesh,
     size: def.size,
     finish: !!def.finish,
+    checkpoint: !!def.checkpoint,
     moving: def.moving || null,
     basePosition: mesh.position.clone(),
     prevPosition: mesh.position.clone(),
@@ -145,17 +175,13 @@ function updateMovingPlatforms(elapsed) {
   }
 }
 
-const crystalDefs = [
-  [0, 2.2, -9],
-  [3.5, 2.8, -15],
-  [3.5, 3.4, -21],
-  [0, 4.0, -27],
-  [-4, 4.6, -33],
-  [-4, 5.0, -40],
-  [0, 5.6, -46],
-  [4, 7.0, -59],
-  [0, 7.6, -72]
-];
+const crystalDefs = platforms
+  .filter((platform, index) => index > 0 && !platform.finish && index % 2 === 0)
+  .map((platform) => [
+    platform.mesh.position.x,
+    platform.box.maxY + 1.35,
+    platform.mesh.position.z
+  ]);
 
 const crystalGeometry = new THREE.OctahedronGeometry(0.4, 0);
 const crystals = [];
@@ -182,12 +208,47 @@ for (const pos of crystalDefs) {
 }
 
 const totalCrystals = crystals.length;
+const requiredCrystals = Math.min(5, totalCrystals);
 let collectedCrystals = 0;
+let score = 0;
+let falls = 0;
+let dashCooldown = 0;
 
-const spawnPoint = new THREE.Vector3(0, 0.5 + COLLISION_EPS, 0);
+const hazards = [];
+for (const [index, platform] of platforms.entries()) {
+  if (index < 3 || index % 4 !== 3 || platform.checkpoint || platform.finish) continue;
+
+  const mesh = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.38, 1),
+    new THREE.MeshStandardMaterial({
+      color: 0xff5263,
+      emissive: 0xb51232,
+      emissiveIntensity: 1.4,
+      roughness: 0.25,
+      metalness: 0.3
+    })
+  );
+  mesh.castShadow = true;
+  scene.add(mesh);
+
+  const glow = new THREE.PointLight(0xff304f, 1.5, 5);
+  scene.add(glow);
+
+  hazards.push({
+    mesh,
+    glow,
+    platform,
+    baseY: platform.box.maxY + 0.8,
+    phase: random() * Math.PI * 2,
+    amplitude: Math.min(0.7, (platform.size[0] - 0.8) / 2)
+  });
+}
+
+const checkpointPosition = new THREE.Vector3(0, 0.5 + COLLISION_EPS, 0);
+let activeCheckpoint = 0;
 
 const player = {
-  position: spawnPoint.clone(),
+  position: checkpointPosition.clone(),
   velocity: new THREE.Vector3(0, 0, 0),
   onGround: false,
   standingPlatform: null
@@ -197,7 +258,7 @@ camera.position.set(player.position.x, player.position.y + EYE_HEIGHT, player.po
 
 const controls = new PointerLockControls(camera, renderer.domElement);
 
-const keys = { forward: false, backward: false, left: false, right: false, jump: false, sprint: false };
+const keys = { forward: false, backward: false, left: false, right: false, jump: false, sprint: false, dash: false };
 
 document.addEventListener('keydown', (event) => {
   switch (event.code) {
@@ -206,6 +267,7 @@ document.addEventListener('keydown', (event) => {
     case 'KeyA': case 'ArrowLeft': keys.left = true; break;
     case 'KeyD': case 'ArrowRight': keys.right = true; break;
     case 'Space': keys.jump = true; break;
+    case 'KeyQ': keys.dash = true; break;
     case 'ShiftLeft': case 'ShiftRight': keys.sprint = true; break;
   }
 });
@@ -217,6 +279,7 @@ document.addEventListener('keyup', (event) => {
     case 'KeyA': case 'ArrowLeft': keys.left = false; break;
     case 'KeyD': case 'ArrowRight': keys.right = false; break;
     case 'Space': keys.jump = false; break;
+    case 'KeyQ': keys.dash = false; break;
     case 'ShiftLeft': case 'ShiftRight': keys.sprint = false; break;
   }
 });
@@ -231,8 +294,19 @@ const timerEl = document.getElementById('timer');
 const crystalCounterEl = document.getElementById('crystal-counter');
 const speedReadoutEl = document.getElementById('speed-readout');
 const respawnFlash = document.getElementById('respawn-flash');
+const objectiveEl = document.getElementById('objective');
+const checkpointEl = document.getElementById('checkpoint');
+const courseLabelEl = document.getElementById('course-label');
+const scoreEl = document.getElementById('score');
+const fallsEl = document.getElementById('falls');
+const dashEl = document.getElementById('dash-status');
 
 crystalCounterEl.textContent = `0 / ${totalCrystals}`;
+courseLabelEl.textContent = `DRIFT RUN // ${courseSeed}`;
+objectiveEl.textContent = `Collect ${requiredCrystals} shards and reach extraction`;
+checkpointEl.textContent = 'START';
+scoreEl.textContent = '0';
+fallsEl.textContent = '0';
 
 let gameState = 'menu';
 let startTime = 0;
@@ -267,12 +341,32 @@ controls.addEventListener('unlock', () => {
 });
 
 function respawnPlayer() {
-  player.position.copy(spawnPoint);
+  falls += 1;
+  score = Math.max(0, score - 100);
+  fallsEl.textContent = String(falls);
+  scoreEl.textContent = String(score);
+  player.position.copy(checkpointPosition);
   player.velocity.set(0, 0, 0);
   player.onGround = false;
   player.standingPlatform = null;
+  dashCooldown = 0;
+  camera.position.set(player.position.x, player.position.y + EYE_HEIGHT, player.position.z);
   respawnFlash.classList.add('active');
   setTimeout(() => respawnFlash.classList.remove('active'), 180);
+}
+
+function updateHazards(elapsed) {
+  for (const hazard of hazards) {
+    const platform = hazard.platform;
+    hazard.mesh.position.set(
+      platform.mesh.position.x + Math.sin(elapsed * 1.8 + hazard.phase) * hazard.amplitude,
+      hazard.baseY,
+      platform.mesh.position.z
+    );
+    hazard.mesh.rotation.x += 0.025;
+    hazard.mesh.rotation.y += 0.035;
+    hazard.glow.position.copy(hazard.mesh.position);
+  }
 }
 
 function getForwardVector() {
@@ -375,6 +469,8 @@ function resolveVerticalCollision(newPos, oldFeetY) {
 }
 
 function updatePlayer(delta) {
+  dashCooldown = Math.max(0, dashCooldown - delta);
+
   if (player.onGround && player.standingPlatform && player.standingPlatform.moving) {
     player.position.add(player.standingPlatform.delta);
   }
@@ -396,6 +492,14 @@ function updatePlayer(delta) {
   const accel = player.onGround ? ACCEL_GROUND : ACCEL_AIR;
   player.velocity.x += (desiredVX - player.velocity.x) * Math.min(1, accel * delta);
   player.velocity.z += (desiredVZ - player.velocity.z) * Math.min(1, accel * delta);
+
+  if (keys.dash && dashCooldown === 0) {
+    const dashDirection = moveDir.lengthSq() > 0 ? moveDir : forward;
+    player.velocity.x += dashDirection.x * DASH_IMPULSE;
+    player.velocity.z += dashDirection.z * DASH_IMPULSE;
+    dashCooldown = DASH_COOLDOWN;
+    keys.dash = false;
+  }
 
   if (moveDir.lengthSq() === 0 && player.onGround) {
     const damp = Math.max(0, 1 - FRICTION * delta);
@@ -426,16 +530,42 @@ function updatePlayer(delta) {
   player.position.copy(newPos);
   player.onGround = !!landedOn;
   player.standingPlatform = landedOn;
+  if (landedOn?.checkpoint) {
+    const checkpointIndex = platforms.indexOf(landedOn);
+    if (checkpointIndex > activeCheckpoint) {
+      activeCheckpoint = checkpointIndex;
+      checkpointPosition.set(
+        landedOn.mesh.position.x,
+        landedOn.box.maxY + COLLISION_EPS,
+        landedOn.mesh.position.z
+      );
+      score += 250;
+      scoreEl.textContent = String(score);
+      checkpointEl.textContent = `CHECKPOINT ${Math.ceil(checkpointIndex / 5)}`;
+      respawnFlash.classList.add('checkpoint');
+      setTimeout(() => respawnFlash.classList.remove('checkpoint'), 350);
+    }
+  }
 
   if (player.position.y < VOID_Y) {
     respawnPlayer();
     return;
   }
 
+  const playerCenterY = player.position.y + PLAYER_HEIGHT / 2;
+  for (const hazard of hazards) {
+    if (player.position.distanceToSquared(hazard.mesh.position) < 0.9 * 0.9
+      && Math.abs(playerCenterY - hazard.mesh.position.y) < 1.1) {
+      respawnPlayer();
+      return;
+    }
+  }
+
   camera.position.set(player.position.x, player.position.y + EYE_HEIGHT, player.position.z);
 
   const horizontalSpeed = Math.sqrt(player.velocity.x * player.velocity.x + player.velocity.z * player.velocity.z);
   speedReadoutEl.textContent = horizontalSpeed.toFixed(1);
+  dashEl.textContent = dashCooldown === 0 ? 'READY' : `${dashCooldown.toFixed(1)}s`;
 }
 
 function updateCrystals(elapsed) {
@@ -456,7 +586,13 @@ function updateCrystals(elapsed) {
       crystal.mesh.visible = false;
       crystal.glow.visible = false;
       collectedCrystals += 1;
+      score += 100;
+      dashCooldown = 0;
+      scoreEl.textContent = String(score);
       crystalCounterEl.textContent = `${collectedCrystals} / ${totalCrystals}`;
+      objectiveEl.textContent = collectedCrystals >= requiredCrystals
+        ? 'Shards secured — reach extraction!'
+        : `Collect ${requiredCrystals - collectedCrystals} more shard${requiredCrystals - collectedCrystals === 1 ? '' : 's'}`;
     }
   }
 }
@@ -468,7 +604,7 @@ function checkFinish() {
     const overlapX = player.position.x > box.minX && player.position.x < box.maxX;
     const overlapZ = player.position.z > box.minZ && player.position.z < box.maxZ;
     const closeY = Math.abs(player.position.y - box.maxY) < 1.0;
-    if (overlapX && overlapZ && closeY) {
+    if (overlapX && overlapZ && closeY && collectedCrystals >= requiredCrystals) {
       finishRun();
       return;
     }
@@ -480,6 +616,9 @@ function finishRun() {
   controls.unlock();
   document.getElementById('victory-time').textContent = timerEl.textContent;
   document.getElementById('victory-crystals').textContent = `${collectedCrystals} / ${totalCrystals}`;
+  const timeBonus = Math.max(0, 3000 - Math.floor(elapsedTime / 1000) * 10);
+  document.getElementById('victory-score').textContent = String(Math.max(0, score + timeBonus));
+  document.getElementById('victory-falls').textContent = String(falls);
   victoryScreen.classList.remove('hidden');
   blocker.classList.add('hidden');
 }
@@ -500,6 +639,7 @@ function animate() {
   const elapsed = clock.elapsedTime;
 
   updateMovingPlatforms(elapsed);
+  updateHazards(elapsed);
 
   if (gameState === 'playing') {
     elapsedTime = performance.now() - startTime;

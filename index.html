@@ -22,6 +22,16 @@
     <span class="hud-label">VELOCITY</span>
     <span id="speed-readout">0.0</span>
   </div>
+  <div class="hud-panel" id="objective-panel">
+    <span class="hud-label">RUN OBJECTIVE</span>
+    <span id="objective">Collect shards and reach extraction</span>
+    <span id="checkpoint">START</span>
+  </div>
+  <div class="hud-panel" id="run-stats">
+    <span class="hud-label">RUN SCORE</span>
+    <span class="run-stat-value" id="score">0</span>
+    <span class="run-stat-detail">FALLS <b id="falls">0</b> · DASH <b id="dash-status">READY</b></span>
+  </div>
 </div>
 
 <div id="crosshair">
@@ -33,19 +43,20 @@
 
 <div id="blocker">
   <div id="start-screen" class="overlay-card">
-    <div class="eyebrow">SIGNAL // 09-ALPHA</div>
+    <div class="eyebrow" id="course-label">DRIFT RUN</div>
     <h1>ASCENT</h1>
-    <p class="subtitle">A precision climb through the drift-field</p>
+    <p class="subtitle">Every run is different. Grab shards, tag checkpoints, and reach extraction.</p>
     <div class="divider"></div>
     <div class="controls-grid">
       <div class="control-row"><span class="key">W A S D</span><span>Move</span></div>
       <div class="control-row"><span class="key">SPACE</span><span>Jump</span></div>
+      <div class="control-row"><span class="key">Q</span><span>Dash · shards recharge it</span></div>
       <div class="control-row"><span class="key">SHIFT</span><span>Sprint</span></div>
       <div class="control-row"><span class="key">MOUSE</span><span>Look</span></div>
       <div class="control-row"><span class="key">ESC</span><span>Pause</span></div>
     </div>
     <button id="start-button">ENTER THE FIELD</button>
-    <div class="hint">Falling triggers an instant re-anchor at the last platform</div>
+    <div class="hint">Avoid red pulse mines. Falls cost points; shards recharge your dash.</div>
   </div>
 
   <div id="pause-screen" class="overlay-card hidden">
@@ -67,6 +78,12 @@
     <div class="stat-block">
       <span class="hud-label">SHARDS RECOVERED</span>
       <span id="victory-crystals">0 / 0</span>
+    </div>
+    <div class="stat-block">
+      <span class="hud-label">FINAL SCORE</span>
+      <span id="victory-score">0</span>
+      <span class="hud-label">FALLS</span>
+      <span id="victory-falls">0</span>
     </div>
   </div>
   <button id="restart-button">RUN AGAIN</button>

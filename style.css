@@ -58,6 +58,30 @@ canvas {
   text-align: right;
 }
 
+#objective-panel {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  min-width: 250px;
+}
+
+#objective {
+  display: block;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  color: #f2fbff;
+}
+
+#checkpoint {
+  display: block;
+  margin-top: 5px;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--amber);
+}
+
 .hud-label {
   display: block;
   font-family: 'Space Mono', monospace;
@@ -126,6 +150,10 @@ canvas {
 #respawn-flash.active {
   opacity: 1;
   transition: opacity 0.02s ease-in;
+}
+
+#respawn-flash.checkpoint {
+  background: radial-gradient(circle, rgba(255, 209, 102, 0.4), rgba(5, 7, 13, 0) 70%);
 }
 
 #blocker {
@@ -257,6 +285,38 @@ button:active {
   font-size: 11px;
   letter-spacing: 1px;
   color: rgba(230, 240, 255, 0.35);
+}
+
+@media (max-width: 600px) {
+  #hud {
+    top: 12px;
+    left: 12px;
+    right: 12px;
+  }
+
+  .hud-panel {
+    min-width: 0;
+    padding: 8px 10px;
+  }
+
+  #objective-panel {
+    top: 70px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+  }
+
+  #objective {
+    font-size: 10px;
+  }
+
+  #timer, #crystal-counter, #speed-readout {
+    font-size: 18px;
+  }
+
+  .overlay-card {
+    width: calc(100% - 32px);
+    padding: 32px 24px;
+  }
 }
 
 #victory-screen {
